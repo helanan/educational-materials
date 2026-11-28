@@ -2,26 +2,22 @@
 
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
-
 interface DownloadButtonProps {
-  filePath: string
+  purchaseId: string
   title: string
 }
 
-export default function DownloadButton({ filePath, title }: DownloadButtonProps) {
+export default function DownloadButton({ purchaseId, title }: DownloadButtonProps) {
   const [loading, setLoading] = useState(false)
-  const supabase = createClient()
 
   const handleDownload = async () => {
     setLoading(true)
     try {
-      const { data, error } = await supabase.storage
-        .from('materials')
-        .createSignedUrl(filePath, 3600)
-      if (error) throw error
+      const response = await fetch(`/api/purchases/download?purchaseId=${encodeURIComponent(purchaseId)}`)
+      if (!response.ok) throw new Error('Download failed.')
+      const { url } = await response.json()
       const a = document.createElement('a')
-      a.href = data.signedUrl
+      a.href = url
       a.download = title
       a.click()
     } catch {

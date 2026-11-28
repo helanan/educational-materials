@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import DownloadButton from '@/components/DownloadButton'
-import type { Purchase } from '@/types'
 
 export default async function PurchasesPage() {
   const supabase = createClient()
@@ -11,7 +10,7 @@ export default async function PurchasesPage() {
 
   const { data: purchases } = await supabase
     .from('purchases')
-    .select('*, products(title, preview_image_url, price, file_url, profiles(store_name, display_name))')
+    .select('id, product_id, amount_paid, created_at, products(title, preview_image_url, profiles(store_name, display_name))')
     .eq('buyer_id', user.id)
     .order('created_at', { ascending: false })
 
@@ -49,8 +48,8 @@ export default async function PurchasesPage() {
                     <span>{new Date(purchase.created_at).toLocaleDateString()}</span>
                   </div>
                 </div>
-                {purchase.products?.file_url && (
-                  <DownloadButton filePath={purchase.products.file_url} title={purchase.products.title} />
+                {purchase.product_id && (
+                  <DownloadButton purchaseId={purchase.id} title={purchase.products?.title ?? 'Teaching material'} />
                 )}
               </div>
             ))}

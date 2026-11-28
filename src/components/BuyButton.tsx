@@ -1,10 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { loadStripe } from '@stripe/stripe-js'
 import { ShoppingCart } from 'lucide-react'
-
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
 
 interface BuyButtonProps {
   productId: string
@@ -22,13 +19,12 @@ export default function BuyButton({ productId, price }: BuyButtonProps) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ productId }),
       })
-      const { sessionId, error } = await res.json()
-      if (error) {
-        alert(error)
+      const { url, error } = await res.json()
+      if (!res.ok || !url) {
+        alert(error ?? 'Checkout is unavailable.')
         return
       }
-      const stripe = await stripePromise
-      await stripe?.redirectToCheckout({ sessionId })
+      window.location.assign(url)
     } catch {
       alert('Something went wrong. Please try again.')
     } finally {
