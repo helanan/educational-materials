@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { stripe } from '@/lib/stripe'
+import { getStripe } from '@/lib/stripe'
 
 export async function POST(request: NextRequest) {
   const supabase = createClient()
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const session = await stripe.checkout.sessions.create({
+    const session = await getStripe().checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
         {
@@ -61,12 +61,14 @@ export async function POST(request: NextRequest) {
       metadata: {
         product_id: productId,
         buyer_id: user.id,
-        amount: product.price.toString(),
       },
     })
 
-    return NextResponse.json({ sessionId: session.id })
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 })
+    if (!session.url) {
+      return NextResponse.json({ error: 'Checkout is unavailable.' }, { status: 502 })
+    }
+    return NextResponse.json({ url: session.url })
+  } catch {
+    return NextResponse.json({ error: 'Checkout is unavailable.' }, { status: 500 })
   }
 }
